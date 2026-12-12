@@ -1,3 +1,4 @@
+import { useState } from "react";
 import Providers from "./Providers";
 import Inbox, { Navigation, Mark } from "./Inbox";
 import { useLocation } from "react-router";
@@ -765,6 +766,143 @@ function Repositories({ data, selected }: { data: View; selected?: number }) {
   );
 }
 
+function ProfileEditor({
+  data,
+  profile,
+}: {
+  data: View;
+  profile?: View["profiles"][number];
+}) {
+  const [name, setName] = useState(profile?.name ?? "");
+  const [instructions, setInstructions] = useState(profile?.instructions ?? "");
+  const [threshold, setThreshold] = useState(profile?.threshold ?? "medium");
+  const [cap, setCap] = useState(String(profile?.cap ?? 5));
+  const linked = profile
+    ? data.repositories.filter((r) => r.profile === profile.id)
+    : [];
+  const blank = !name.trim() || !instructions.trim();
+  return (
+    <>
+      <PostForm
+        data={data}
+        intent="profile"
+        className="profile-editor"
+        confirm={
+          linked.length
+            ? "Save this profile and reset linked repositories to comment mode?"
+            : undefined
+        }
+      >
+        {profile && <input type="hidden" name="id" value={profile.id} />}
+        <section className="panel">
+          <h2>Review guidance</h2>
+          <label>
+            Profile name
+            <input
+              name="name"
+              required
+              maxLength={80}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Critical Guard"
+            />
+          </label>
+          <label>
+            Review instructions
+            <textarea
+              name="instructions"
+              required
+              maxLength={8000}
+              rows={12}
+              value={instructions}
+              onChange={(e) => setInstructions(e.target.value)}
+              aria-describedby="instruction-help"
+              placeholder="Focus on critical regressions. Explain the failure scenario and suggest the smallest safe fix."
+            />
+          </label>
+          <div id="instruction-help">
+            <span>Describe what to flag and what to ignore.</span>
+            <span>{instructions.length} / 8000</span>
+          </div>
+        </section>
+        <section className="panel">
+          <h2>
+            <SlidersHorizontal size={18} />
+            Review rules
+          </h2>
+          <label>
+            Block approval at
+            <select
+              name="threshold"
+              value={threshold}
+              onChange={(e) => setThreshold(e.target.value)}
+              aria-describedby="severity-help"
+            >
+              {["low", "medium", "high", "critical"].map((x) => (
+                <option value={x} key={x}>
+                  {humanize(x)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p id="severity-help" aria-live="polite">
+            {threshold === "critical"
+              ? "Only critical findings block approval by severity."
+              : humanize(threshold) +
+                " and higher findings block approval."}{" "}
+            Incomplete reviews and unmet requirements also prevent approval.
+          </p>
+          <label>
+            Inline comment limit
+            <input
+              name="cap"
+              type="number"
+              required
+              min="0"
+              max="20"
+              value={cap}
+              onChange={(e) => setCap(e.target.value)}
+              aria-describedby="cap-help"
+            />
+          </label>
+          <p id="cap-help" aria-live="polite">
+            {cap === "0"
+              ? "Summary only. All findings still count toward approval."
+              : "Choose 0–20. Additional findings go in the summary and still count toward approval."}
+          </p>
+          {linked.length > 0 && (
+            <div className="profile-warning">
+              <b>Saving affects {linked.map((r) => r.name).join(", ")}</b>
+              <br />
+              Pending reviews will be cancelled and automation will reset to
+              comment mode.
+            </div>
+          )}
+          <div className="form-actions">
+            <Button kind="primary" disabled={blank}>
+              {profile ? "Save new revision" : "Create profile"}
+            </Button>
+            <a href="/profiles">Cancel</a>
+          </div>
+        </section>
+      </PostForm>
+      {profile && !linked.length && (
+        <PostForm
+          data={data}
+          intent="deleteProfile"
+          confirm={"Delete " + profile.name + "?"}
+        >
+          <input type="hidden" name="id" value={profile.id} />
+          <Button kind="danger">
+            <Trash2 size={15} />
+            Delete profile
+          </Button>
+        </PostForm>
+      )}
+    </>
+  );
+}
+
 function Profiles({
   data,
   selected,
@@ -800,89 +938,11 @@ function Profiles({
           title={profile?.name ?? "Create a profile"}
           detail="Define the review guidance. Repository automation is configured separately."
         />
-        <section className="panel form-panel">
-          <PostForm data={data} intent="profile" className="form-stack">
-            {profile && <input type="hidden" name="id" value={profile.id} />}
-            <label>
-              Profile name
-              <input
-                name="name"
-                required
-                maxLength={80}
-                defaultValue={profile?.name}
-                placeholder="Pragmatic reviewer"
-              />
-            </label>
-            <label>
-              Review instructions
-              <textarea
-                name="instructions"
-                required
-                minLength={1}
-                maxLength={8000}
-                rows={12}
-                defaultValue={profile?.instructions}
-                placeholder="Focus on correctness, regressions, and actionable findings. Avoid style comments."
-              />
-              <small>
-                1–8,000 characters. Describe what the reviewer should
-                prioritize.
-              </small>
-            </label>
-            <div className="field-grid">
-              <label>
-                Block approval at
-                <select
-                  name="threshold"
-                  defaultValue={profile?.threshold ?? "medium"}
-                >
-                  {["low", "medium", "high", "critical"].map((x) => (
-                    <option key={x}>{x}</option>
-                  ))}
-                </select>
-                <small>
-                  Findings at this severity or above prevent approval.
-                </small>
-              </label>
-              <label>
-                Inline comment limit
-                <input
-                  name="cap"
-                  type="number"
-                  min="0"
-                  max="20"
-                  defaultValue={profile?.cap ?? 5}
-                />
-                <small>Additional findings remain in the summary.</small>
-              </label>
-            </div>
-            <div className="form-actions">
-              <Button kind="primary" type="submit">
-                {profile ? "Save new revision" : "Create profile"}
-              </Button>
-              {profile &&
-                data.repositories.some((r) => r.profile === profile.id) && (
-                  <span className="muted">
-                    Used by{" "}
-                    {data.repositories
-                      .filter((r) => r.profile === profile.id)
-                      .map((r) => r.name)
-                      .join(", ")}
-                  </span>
-                )}
-              {profile &&
-                !data.repositories.some((r) => r.profile === profile.id) && (
-                  <PostForm data={data} intent="deleteProfile">
-                    <input type="hidden" name="id" value={profile.id} />
-                    <Button kind="danger" type="submit">
-                      <Trash2 size={15} />
-                      Delete profile
-                    </Button>
-                  </PostForm>
-                )}
-            </div>
-          </PostForm>
-        </section>
+        <ProfileEditor
+          key={profile?.id ?? "new"}
+          data={data}
+          profile={profile}
+        />
       </>
     );
   return (

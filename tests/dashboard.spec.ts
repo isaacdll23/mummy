@@ -17,6 +17,13 @@ test("first run, create a profile, pause and sign back in", async ({
   await page.getByRole("link", { name: "Profiles", exact: true }).click();
   await expect(page).toHaveURL(/profiles$/);
   await page.goto("/profiles/new");
+  await expect(
+    page.getByRole("button", { name: "Create profile" }),
+  ).toBeDisabled();
+  await page.selectOption("[name=threshold]", "high");
+  await expect(page.locator("#severity-help")).toContainText("High and higher");
+  await page.fill("[name=cap]", "0");
+  await expect(page.locator("#cap-help")).toContainText("Summary only");
   await page.fill("[name=name]", "Check exports");
   await page.fill("[name=instructions]", "Check every exported symbol.");
   await page
@@ -26,6 +33,12 @@ test("first run, create a profile, pause and sign back in", async ({
     .click();
   await expect(page).toHaveURL(/profiles$/);
   await expect(page.getByText("Check exports").first()).toBeVisible();
+  await page.getByText("Check exports", { exact: true }).click();
+  await expect(page.locator("[name=threshold]")).toHaveValue("high");
+  await expect(page.locator("[name=cap]")).toHaveValue("0");
+  await page.fill("[name=cap]", "3");
+  await page.getByRole("button", { name: "Save new revision" }).click();
+  await expect(page.getByText("3 inline comments")).toBeVisible();
   await page.goto("/providers/new");
   await expect(
     page.getByRole("heading", { name: "OpenCode Go setup" }),
@@ -108,6 +121,7 @@ test("first run, create a profile, pause and sign back in", async ({
   await page.setViewportSize({ width: 375, height: 760 });
   for (const path of [
     "/",
+    "/profiles/new",
     "/providers",
     "/providers/new",
     "/reviews",
