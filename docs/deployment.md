@@ -50,6 +50,16 @@ Create an App for the GitHub account or organization that will install Mummy. Se
 
 Enter the App ID, private key and webhook secret through the supported secret configuration. Install the App on selected repositories, test provider credentials, and enable each repository explicitly. New repositories should start in comment mode.
 
+## Connect OpenCode Go
+
+1. In Mummy, open **Providers → Add provider**. OpenCode Go is preselected. The display name is only a label in Mummy.
+2. In the [OpenCode Console](https://opencode.ai/console), open **Account → Personal API keys → Add API key**. Choose the workspace that has Go, name the key and copy it. Keep this key separate from your GitHub App private key.
+3. Paste the key into Mummy and select **Load models**. This requests the [Go catalog](https://opencode.ai/inference/go/v1/models) with the supplied key. If the key lacks Models Read permission, type the exact model ID manually. A catalog entry alone does not verify tool support.
+4. Choose a chat model and click **Test and save**. This consumes inference quota using a synthetic file. The model must call a read tool and return a valid JSON review. Failed checks leave the saved configuration unchanged.
+5. Follow **Configure repositories**, select the repository, choose this provider and start in Comment mode. No repository is enabled automatically.
+
+Use **Manage → Retest connection** with the key field blank to recheck the same saved configuration. This leaves pending jobs and automation intact. Changing the key, model, provider or destination cancels affected pending work and resets linked repositories to Comment mode.
+
 ## Upgrade and backup
 
 Before upgrading, stop the service and copy the complete data volume including SQLite sidecar files. Preserve the encryption key separately. Start the new image and allow its migration process to complete before workers claim jobs. Test restore procedures with a copy of the volume before relying on them.

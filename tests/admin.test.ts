@@ -171,3 +171,138 @@ it("rejects embedded credentials and never forwards a saved key to a changed end
   ).rejects.toThrow();
   expect(spy).not.toHaveBeenCalled();
 });
+
+import { action as catalog } from "../app/go-models";
+import { models, probe } from "../app/.server/provider";
+function listRequest(cookie = true) {
+  return catalog({
+    request: new Request(origin + "/api/go-models", {
+      method: "POST",
+      headers: { origin, cookie: cookie ? "mummy=" + token : "" },
+      body: new URLSearchParams({
+        csrf: view(request()).csrf,
+        kind: "opencode",
+        intent: "models",
+        key: "sample-key",
+      }),
+    }),
+  });
+}
+it("loads a scoped Go catalog without saving credentials or offering non-chat models", async () => {
+  const fetcher = vi.fn(async () =>
+    Response.json({
+      data: [
+        { id: "z" },
+        { id: "a", type: "chat" },
+        { id: "vector", type: "embedding" },
+        { id: "no-tools", capabilities: { tools: { supported: false } } },
+      ],
+    }),
+  );
+  vi.stubGlobal("fetch", fetcher);
+  expect((await listRequest(false)).status).toBe(401);
+  expect(fetcher).not.toHaveBeenCalled();
+  expect(await (await listRequest()).json()).toEqual({ models: ["a", "z"] });
+  expect(fetcher).toHaveBeenCalledWith(
+    "https://opencode.ai/inference/go/v1/models",
+    expect.objectContaining({
+      redirect: "error",
+      headers: expect.objectContaining({ Authorization: "Bearer sample-key" }),
+    }),
+  );
+  expect(view(request()).providers).toHaveLength(0);
+});
+it("offers manual entry when the catalog permission is missing", async () => {
+  vi.stubGlobal(
+    "fetch",
+    async () => new Response("sensitive text", { status: 403 }),
+  );
+  const res = await listRequest();
+  expect(res.status).toBe(422);
+  const text = await res.text();
+  expect(text).toContain("manually");
+  expect(text).not.toContain("sensitive text");
+  vi.stubGlobal("fetch", async () => Response.json({ data: [] }));
+  await expect(models("x")).rejects.toThrow("No chat models");
+});
+it.each([
+  [401, "API key"],
+  [402, "credits"],
+  [403, "permissions"],
+  [404, "not found"],
+  [422, "tool calls"],
+  [429, "limit"],
+  [503, "unavailable"],
+] as const)(
+  "explains HTTP %i and does not save failed checks",
+  async (status, reason) => {
+    vi.stubGlobal("fetch", async () => new Response("secret", { status }));
+    await expect(
+      post("provider", { ...provider, kind: "opencode" }),
+    ).rejects.toThrow(reason);
+    expect(view(request()).providers).toHaveLength(0);
+  },
+);
+it("rejects invalid model output, timeouts and unreachable endpoints", async () => {
+  for (const [error, hint] of [
+    [new SyntaxError(), "sample review"],
+    [new DOMException("", "TimeoutError"), "timed out"],
+    [new TypeError(), "network"],
+  ] as const) {
+    vi.stubGlobal("fetch", async () => {
+      throw error;
+    });
+    await expect(probe("x", "https://example.invalid", "demo")).rejects.toThrow(
+      hint,
+    );
+  }
+});
+it("retests saved credentials without disrupting automation or queued work", async () => {
+  await configure();
+  const current = view(request());
+  const f = vi.mocked(fetch);
+  f.mockResolvedValueOnce(
+    Response.json({
+      choices: [
+        {
+          finish_reason: "tool_calls",
+          message: {
+            tool_calls: [
+              {
+                id: "1",
+                function: {
+                  name: "read_file",
+                  arguments: JSON.stringify({
+                    path: "demo.ts",
+                    revision: "head",
+                  }),
+                },
+              },
+            ],
+          },
+        },
+      ],
+    }),
+  );
+  f.mockResolvedValueOnce(
+    Response.json({
+      choices: [
+        {
+          finish_reason: "stop",
+          message: {
+            content: JSON.stringify({
+              summary: "ok",
+              complete: true,
+              requirementsMet: true,
+              reviewedPaths: ["demo.ts"],
+              findings: [],
+            }),
+          },
+        },
+      ],
+    }),
+  );
+  await post("provider", { ...provider, id: "1", key: "" });
+  expect(view(request()).repositories).toEqual(current.repositories);
+  expect(view(request()).reviews[0].state).toBe("queued");
+});

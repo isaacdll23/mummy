@@ -1,3 +1,5 @@
+import { createServer } from "node:http";
+import { once } from "node:events";
 import { test, expect } from "@playwright/test";
 test("first run, create a profile, pause and sign back in", async ({
   page,
@@ -24,6 +26,78 @@ test("first run, create a profile, pause and sign back in", async ({
     .click();
   await expect(page).toHaveURL(/profiles$/);
   await expect(page.getByText("Check exports").first()).toBeVisible();
+  await page.goto("/providers/new");
+  await expect(
+    page.getByRole("heading", { name: "OpenCode Go setup" }),
+  ).toBeVisible();
+  await page.route("**/api/go-models", (route) =>
+    route.fulfill({ json: { models: ["demo-chat"] } }),
+  );
+  await page.fill("[name=key]", "synthetic");
+  await page.getByRole("button", { name: "Load models" }).click();
+  await page.selectOption("[name=model]", "demo-chat");
+  await page.getByRole("button", { name: /Custom/ }).click();
+  await expect(page.locator("[name=key]")).toHaveValue("");
+  await page.fill("[name=endpoint]", "http://127.0.0.1:1/v1");
+  await page.fill("[name=model]", "demo-model");
+  await page.getByRole("button", { name: "Test and save" }).click();
+  await expect(page.getByRole("alert")).toContainText("could not reach");
+  await expect(page.locator("[name=model]")).toHaveValue("demo-model");
+  const server = createServer(async (req, res) => {
+    let raw = "";
+    for await (const chunk of req) raw += chunk;
+    const body = JSON.parse(raw);
+    const choice =
+      body.tool_choice === "required"
+        ? {
+            finish_reason: "tool_calls",
+            message: {
+              role: "assistant",
+              tool_calls: [
+                {
+                  id: "demo",
+                  function: {
+                    name: "read_file",
+                    arguments: JSON.stringify({
+                      path: "demo.ts",
+                      revision: "head",
+                    }),
+                  },
+                },
+              ],
+            },
+          }
+        : {
+            finish_reason: "stop",
+            message: {
+              content: JSON.stringify({
+                summary: "OK",
+                complete: true,
+                requirementsMet: true,
+                reviewedPaths: ["demo.ts"],
+                findings: [],
+              }),
+            },
+          };
+    res.end(JSON.stringify({ choices: [choice] }));
+  });
+  server.listen(0, "127.0.0.1");
+  try {
+    await once(server, "listening");
+    const addr = server.address();
+    if (!addr || typeof addr === "string") throw Error("Missing test port");
+    await page.fill("[name=endpoint]", "http://127.0.0.1:" + addr.port + "/v1");
+    await page.getByRole("button", { name: "Test and save" }).click();
+    await expect(page.getByRole("status")).toContainText("valid sample review");
+    await page
+      .getByRole("link", { name: /Manage.*$/ })
+      .first()
+      .click();
+    await page.getByRole("button", { name: "Retest connection" }).click();
+    await expect(page.getByRole("status")).toContainText("valid sample review");
+  } finally {
+    server.close();
+  }
   await page.goto("/settings");
   await page.locator("form:has([value=pause]) button").click();
   await page.locator("form:has([value=logout]) button").last().click();
@@ -34,6 +108,7 @@ test("first run, create a profile, pause and sign back in", async ({
   await page.setViewportSize({ width: 375, height: 760 });
   for (const path of [
     "/",
+    "/providers",
     "/providers/new",
     "/reviews",
     "/repositories",

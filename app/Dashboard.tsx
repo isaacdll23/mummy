@@ -1,10 +1,10 @@
+import Providers from "./Providers";
 import Inbox, { Navigation, Mark } from "./Inbox";
 import { useLocation } from "react-router";
 import {
   Activity,
   ArrowRight,
   ArrowUpRight,
-  Bot,
   Boxes,
   ChevronRight,
   CircleAlert,
@@ -22,7 +22,6 @@ import {
   Plus,
   RefreshCw,
   Search,
-  Shield,
   ShieldCheck,
   SlidersHorizontal,
   Sparkles,
@@ -51,8 +50,6 @@ const repoById = (data: View, id: number) =>
   data.repositories.find((r) => r.id === id);
 const profileById = (data: View, id: number) =>
   data.profiles.find((p) => p.id === id);
-const providerById = (data: View, id: number) =>
-  data.providers.find((p) => p.id === id);
 const repoName = (data: View, id: number) =>
   repoById(data, id)?.name ?? `Repository ${id}`;
 const token = (csrf: string) => (
@@ -935,182 +932,6 @@ function Profiles({
             <LinkButton href="/profiles/new" kind="primary">
               <Plus size={15} />
               Create profile
-            </LinkButton>
-          }
-        />
-      )}
-    </>
-  );
-}
-
-function Providers({
-  data,
-  selected,
-  create,
-}: {
-  data: View;
-  selected?: number;
-  create?: boolean;
-}) {
-  const provider =
-    selected === undefined ? undefined : providerById(data, selected);
-  if (selected !== undefined && !provider)
-    return (
-      <>
-        <PageTitle title="Provider unavailable" />
-        <Empty
-          title="Provider not found"
-          detail="Return to the providers list to see configured providers."
-          action={<LinkButton href="/providers">Back to providers</LinkButton>}
-        />
-      </>
-    );
-  if (selected !== undefined || create)
-    return (
-      <>
-        <div className="breadcrumb">
-          <a href="/providers">Providers</a>
-          <ChevronRight size={14} />
-          <span>{provider?.name ?? "New provider"}</span>
-        </div>
-        <PageTitle
-          eyebrow="Inference"
-          title={provider?.name ?? "Add a provider"}
-          detail="Review content is sent to the selected provider for inference."
-        />
-        <section className="panel form-panel">
-          <PostForm data={data} intent="provider" className="form-stack">
-            {provider && <input type="hidden" name="id" value={provider.id} />}
-            <label>
-              Display name
-              <input
-                name="name"
-                required
-                maxLength={80}
-                defaultValue={provider?.name}
-                placeholder="OpenAI"
-              />
-            </label>
-            <div className="field-grid">
-              <label>
-                Provider
-                <select name="kind" defaultValue={provider?.kind ?? "openai"}>
-                  {[
-                    ["openai", "OpenAI"],
-                    ["openrouter", "OpenRouter"],
-                    ["opencode", "OpenCode Go"],
-                    ["custom", "Custom OpenAI-compatible"],
-                  ].map(([v, l]) => (
-                    <option value={v} key={v}>
-                      {l}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Model
-                <input
-                  name="model"
-                  required
-                  defaultValue={provider?.model}
-                  placeholder="Model identifier"
-                />
-              </label>
-            </div>
-            <label>
-              Custom API endpoint
-              <input
-                name="endpoint"
-                type="url"
-                defaultValue={provider?.endpoint}
-                placeholder="https://api.example.com/v1"
-              />
-              <small>
-                Only used by custom providers. Local endpoints may use HTTP;
-                credentials should only be sent over trusted networks.
-              </small>
-            </label>
-            <label>
-              {provider
-                ? "Replace API key (leave blank to keep current key)"
-                : "API key"}
-              <input name="key" type="password" autoComplete="new-password" />
-              <small>Saved keys are encrypted and never shown again.</small>
-            </label>
-            <div className="provider-data-note">
-              <Shield size={17} />
-              <p>
-                <strong>What gets sent</strong>
-                <br />
-                Pull request diffs and relevant source files are sent to this
-                provider. Mummy does not execute repository code.
-              </p>
-            </div>
-            <div className="form-actions">
-              <Button kind="primary" type="submit">
-                <Activity size={15} />
-                Save and test provider
-              </Button>
-              {provider &&
-                !data.repositories.some((r) => r.provider === provider.id) && (
-                  <PostForm data={data} intent="deleteProvider">
-                    <input type="hidden" name="id" value={provider.id} />
-                    <Button kind="danger" type="submit">
-                      <Trash2 size={15} />
-                      Delete provider
-                    </Button>
-                  </PostForm>
-                )}
-            </div>
-          </PostForm>
-        </section>
-      </>
-    );
-  return (
-    <>
-      <PageTitle
-        eyebrow="Inference"
-        title="Providers"
-        detail="Choose where Mummy sends review context."
-        actions={
-          <LinkButton href="/providers/new" kind="primary">
-            <Plus size={16} />
-            Add provider
-          </LinkButton>
-        }
-      />
-      {data.providers.length ? (
-        <div className="entity-grid">
-          {data.providers.map((p) => (
-            <a className="entity-card" href={`/providers/${p.id}`} key={p.id}>
-              <div className="entity-head">
-                <span className="repo-icon">
-                  <Bot size={19} />
-                </span>
-                <Status value={p.tested ? "tested" : "needs testing"} />
-              </div>
-              <h2>{p.name}</h2>
-              <p className="provider-model">{p.model}</p>
-              <div className="entity-meta">
-                <span>{humanize(p.kind)}</span>
-                <span>{p.endpoint || "Default endpoint"}</span>
-                <span>
-                  {data.repositories.filter((r) => r.provider === p.id).length}{" "}
-                  repositories
-                </span>
-              </div>
-            </a>
-          ))}
-        </div>
-      ) : (
-        <Empty
-          icon={Bot}
-          title="No inference provider"
-          detail="Add OpenAI, OpenRouter, OpenCode Go or a compatible endpoint to review pull requests."
-          action={
-            <LinkButton href="/providers/new" kind="primary">
-              <Plus size={15} />
-              Add provider
             </LinkButton>
           }
         />

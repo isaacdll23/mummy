@@ -6,6 +6,7 @@ import {
   useRevalidator,
 } from "react-router";
 import Dashboard from "./Dashboard";
+import { SetupError } from "./.server/provider";
 import { view, edit } from "./.server/admin";
 export function headers() {
   return {
@@ -21,6 +22,7 @@ export async function action({ request }: { request: Request }) {
   try {
     return redirect(await edit(request), 303);
   } catch (e) {
+    if (e instanceof SetupError) return { error: e.message };
     if (e instanceof Response) {
       if (e.status >= 300 && e.status < 400) throw e;
       return { error: await e.text() };

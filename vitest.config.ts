@@ -7,7 +7,7 @@ export default defineConfig({
       provider: "v8",
       include: [
         "app/.server/**/*.{ts,js,mjs}",
-        "app/{health,webhook}.ts",
+        "app/{health,webhook,go-models}.ts",
         "app/page.tsx",
         "server/**/*.{ts,js,mjs}",
       ],

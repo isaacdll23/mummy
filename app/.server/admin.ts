@@ -3,7 +3,7 @@ import { z } from "zod";
 import { runtime } from "./runtime";
 import { configured, github, sync } from "./github";
 import { cancel, enqueue } from "./jobs";
-import { endpoints, infer } from "./inference";
+import { credentials, probe, SetupError } from "./provider";
 import { levels } from "./policy";
 import type { View } from "../view";
 export function view(req: Request): View {
@@ -108,47 +108,34 @@ export async function edit(req: Request) {
       return "/profiles";
     }
     case "provider": {
-      const kind = z
-        .enum(["openai", "openrouter", "opencode", "custom"])
-        .parse(f.kind);
-      const endpoint = new URL(endpoints[kind] || f.endpoint);
-      if (
-        !["https:", "http:"].includes(endpoint.protocol) ||
-        endpoint.username ||
-        endpoint.password ||
-        endpoint.search ||
-        endpoint.hash
-      )
-        throw Error();
-      const dest = endpoint.href.replace(/\/+$/, "");
-      const old = s.one("SELECT * FROM providers WHERE id=?", id);
-      const key =
-        f.key ||
-        (old && old.endpoint === dest ? keys.read(old.key, String(id)) : "");
-      if (!key && kind !== "custom") throw Error();
-      const model = name.parse(f.model),
+      const { kind, key, endpoint: dest, old } = credentials(f, id, s, keys);
+      const model = z.string().trim().min(1).max(200).parse(f.model),
         label = name.parse(f.name);
-      await infer(
-        { key, endpoint: dest, model },
-        "Capability test. Call read_file on demo.ts then return a complete review.",
-        [
-          {
-            filename: "demo.ts",
-            patch: "@@ -0,0 +1 @@\n+export const demo = true",
-            additions: 1,
-            deletions: 0,
-          },
-        ],
-        async () => "export const demo = true",
-        AbortSignal.timeout(45000),
-        true,
-      );
+      await probe(key, dest, model);
+      if (
+        id &&
+        s.one("SELECT key FROM providers WHERE id=?", id)?.key !== old.key
+      )
+        throw new SetupError(
+          "This provider changed during validation. Reload and try again.",
+        );
+      if (
+        old &&
+        old.model === model &&
+        old.kind === kind &&
+        old.endpoint === dest &&
+        !f.key?.trim()
+      ) {
+        s.run("UPDATE providers SET name=?,tested=1 WHERE id=?", label, id);
+        return "/providers?verified=" + id;
+      }
+      let saved = id;
       change(() => {
-        const pid =
+        const pid = (saved =
           id ||
           Number(
             s.run("INSERT INTO providers(tested) VALUES(0)").lastInsertRowid,
-          );
+          ));
         s.run(
           "UPDATE providers SET name=?,kind=?,model=?,endpoint=?,key=?,tested=1 WHERE id=?",
           label,
@@ -160,7 +147,7 @@ export async function edit(req: Request) {
         );
         s.run("UPDATE repositories SET mode='comment' WHERE provider=?", pid);
       }, "provider");
-      return "/providers";
+      return "/providers?verified=" + saved;
     }
     case "deleteProvider":
       s.run("DELETE FROM providers WHERE id=?", id);
