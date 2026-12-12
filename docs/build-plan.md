@@ -25,6 +25,7 @@ These are planned tests. No implementation or test results are implied.
 | R2-C | Pause, close, or uninstall during inference | No subsequent publication |
 | R3-A | Paginated PR with rename, deletion and hostile instructions | Correct paths and sides, only scoped reads, no elevation |
 | R3-B | Missing patch, oversized file, partial page or exhausted budget | Incomplete coverage visible, never approve |
+| R3-C | Model asks to read a missing or unreadable supplemental path | Error returned to the model, run continues, no crash |
 | R4-A | Model returns bad JSON, invented file or invalid line | No automation, invalid line preserved as summary finding |
 | R4-B | Blocking finding falls beyond inline cap | Summary records overflow, policy still blocks |
 | R5-A | Clean result in each mode, then repeat with a fork or protected path | Only eligible modes approve, exceptions comment only |

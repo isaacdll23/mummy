@@ -110,6 +110,9 @@ it("reads a pinned tree and refuses symlinks, oversized blobs, and truncated tre
   await expect(readFile(api, "", "head", "src/a.ts/another")).rejects.toThrow(
     "directory",
   );
+  await expect(readFile(api, "", "head", "src/missing.ts")).rejects.toThrow(
+    "Available in src: a.ts",
+  );
   expect(api.mock.calls.filter(([p]) => p.includes("/blobs/"))).toHaveLength(1);
 });
 it("requires stale dismissal, admin enforcement and identified check sources", async () => {

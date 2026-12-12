@@ -177,6 +177,14 @@ function safe(t: string) {
     .replace(/[<>&[\]*_`#!~|\\]/g, "\\$&")
     .replace(/https?:/gi, "link:");
 }
+const failures: Record<string, string> = {
+  "Incomplete review": "Model could not verify coverage",
+  "Context budget": "Supplemental context budget exceeded",
+  "Tool budget exceeded": "Tool call budget exceeded",
+  "Unknown tool": "Model requested an unsupported tool",
+  "Incomplete inference": "Model returned no final review",
+  Coverage: "Changed files exceed the review budget",
+};
 export async function processJob(
   s: Store,
   keys: ReturnType<typeof vault>,
@@ -213,7 +221,7 @@ export async function processJob(
       throw Error("Lease lost");
   };
   const abort = new AbortController(),
-    timer = setTimeout(() => abort.abort(), 180000);
+    timer = setTimeout(() => abort.abort(), 300000);
   const renew = setInterval(() => {
     try {
       update("expires=?", Date.now() + 60000);
@@ -424,12 +432,21 @@ export async function processJob(
     const msg = e instanceof Error ? e.message : "";
     const transient = /HTTP (429|5\d\d)|fetch failed|timed out/.test(msg);
     const retry = transient && j.attempt < 2;
+    const reason =
+      e instanceof Error && ["AbortError", "TimeoutError"].includes(e.name)
+        ? "Review exceeded its time budget"
+        : e instanceof z.ZodError || e instanceof SyntaxError
+          ? "Invalid model output"
+          : /^(GitHub|Inference) HTTP \d+$/.test(msg)
+            ? msg
+            : (failures[msg] ??
+              "Could not verify full review. Check configuration and coverage.");
+    const state = retry ? "queued" : transient ? "failed" : "incomplete";
+    console.error("Review " + j.id + " " + state + ": " + reason);
     s.run(
       `UPDATE reviews SET state=CASE WHEN intent IS NOT NULL THEN 'uncertain' ELSE ? END,reason=CASE WHEN intent IS NOT NULL THEN 'Check GitHub before retrying' ELSE ? END,attempt=attempt+1,due=? WHERE id=? AND lease=? AND state='running'`,
-      retry ? "queued" : transient ? "failed" : "incomplete",
-      /^(GitHub|Inference) HTTP \d+$/.test(msg)
-        ? msg
-        : "Could not verify full review. Check configuration and coverage.",
+      state,
+      reason,
       Date.now() + 30000 * 2 ** j.attempt,
       j.id,
       lease,

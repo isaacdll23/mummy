@@ -275,6 +275,56 @@ describe("review boundaries", () => {
     ).rejects.toThrow("Invalid path");
     expect(read).not.toHaveBeenCalled();
   });
+  it("returns unreadable tool paths to the model", async () => {
+    const bodies: any[] = [];
+    vi.stubGlobal("fetch", async (_: string, init: RequestInit) => {
+      const body = JSON.parse(String(init.body));
+      bodies.push(body);
+      return Response.json({
+        choices: [
+          body.messages.length === 2
+            ? {
+                finish_reason: "tool_calls",
+                message: {
+                  role: "assistant",
+                  tool_calls: [
+                    {
+                      id: "read",
+                      function: {
+                        name: "read_file",
+                        arguments: JSON.stringify({
+                          path: "app/server.ts",
+                          revision: "head",
+                        }),
+                      },
+                    },
+                  ],
+                },
+              }
+            : {
+                finish_reason: "stop",
+                message: { content: JSON.stringify(clean) },
+              },
+        ],
+      });
+    });
+    const read = vi.fn(async () => {
+      throw Error("Missing file");
+    });
+    expect(
+      await infer(
+        { key: "", model: "x", endpoint: "https://example.invalid" },
+        "test",
+        [file],
+        read,
+        AbortSignal.timeout(1000),
+      ),
+    ).toEqual(clean);
+    expect(bodies[1].messages.at(-1)).toMatchObject({
+      role: "tool",
+      content: "Error: Missing file",
+    });
+  });
   it("binds ciphertext to the provider", () =>
     expect(() => keys.read(keys.seal("key", "1"), "2")).toThrow());
   it("allows one setup, rejects forged posts and persists sessions", async () => {
@@ -323,6 +373,43 @@ it("does not approve after pause during inference", async () => {
     return clean;
   });
   expect(row().state).toBe("cancelled");
+  expect(f.writes).toHaveLength(0);
+});
+it("records a model coverage gap", async () => {
+  enqueue(s, 1, 5, sha, base, true);
+  const f = fixture();
+  await processJob(s, keys, f.connect, async () => ({
+    ...clean,
+    complete: false,
+  }));
+  expect(row()).toMatchObject({
+    state: "incomplete",
+    reason: "Model could not verify coverage",
+  });
+  expect(f.writes).toHaveLength(0);
+});
+it("records invalid model output", async () => {
+  enqueue(s, 1, 5, sha, base, true);
+  const f = fixture();
+  await processJob(s, keys, f.connect, async () => ({ ...clean, summary: "" }));
+  expect(row()).toMatchObject({
+    state: "incomplete",
+    reason: "Invalid model output",
+  });
+  expect(f.writes).toHaveLength(0);
+});
+it("records an exhausted time budget", async () => {
+  enqueue(s, 1, 5, sha, base, true);
+  const f = fixture();
+  await processJob(s, keys, f.connect, async () => {
+    const e = Error("The operation was aborted");
+    e.name = "AbortError";
+    throw e;
+  });
+  expect(row()).toMatchObject({
+    state: "incomplete",
+    reason: "Review exceeded its time budget",
+  });
   expect(f.writes).toHaveLength(0);
 });
 it("keeps CI failures and unknown check sources from merging", async () => {

@@ -17,7 +17,7 @@ This is the first working pass. The [acceptance matrix](build-plan.md) remains t
 - Provider presets use the Chat Completions HTTP interface. A model must accept JSON mode and tool calls. The synthetic probe can consume paid usage. OpenCode Go sends a stable session header for each conversation. Only the pinned read_file tool is exposed.
 - The dashboard uses local CSS and Lucide icons. It loads retained history in memory. Large installations will need server-side pagination. The lint script runs Oxlint and Prettier. Vitest enforces 70% aggregate backend coverage for each metric. Typecheck runs the TypeScript compiler separately.
 - Profile edits and changes to provider credentials, models or destinations reset affected repositories to comment mode. Pausing cancels pending runs. Resume and request a fresh review for a missed PR. Uncertain writes block new work on that PR until reconciliation or operator resolution.
-- Missing coverage or invalid model output stops the run locally. No partial GitHub review is posted. Merge checks require classic branch protection and an identifiable GitHub App source for each check. Unsupported rules and checks cannot authorize a merge.
+- Missing coverage or invalid model output stops the run locally. No partial GitHub review is posted. A failed supplemental read is returned to the model as a tool error so it can continue. The stored reason names the specific failure (model coverage, read or time budget, invalid output) instead of one generic message. Merge checks require classic branch protection and an identifiable GitHub App source for each check. Unsupported rules and checks cannot authorize a merge.
 
 ## Next validation
 

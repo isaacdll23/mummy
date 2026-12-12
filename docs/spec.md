@@ -15,7 +15,7 @@ Only an authenticated administrator can manage the instance. Installing the GitH
 | Mode | Repository | Comment, Approve, or Approve and merge |
 | Automation target | Repository | Default branch only, opt in per repository |
 | Additional protected paths | Repository | Empty. Append to built-in rules |
-| Review budget | Instance | 100 files, 256 KiB of patches, 20 tool calls, 180 seconds per attempt |
+| Review budget | Instance | 100 files, 256 KiB of patches, 20 tool calls, 300 seconds per attempt |
 | Worker concurrency | Instance | 2 active reviews, at most 1 per PR |
 | History retention | Instance | 30 days for terminal runs |
 

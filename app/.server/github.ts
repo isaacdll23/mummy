@@ -109,11 +109,26 @@ export async function readFile(
   path: string,
 ) {
   let tree = sha;
-  for (const [i, part] of path.split("/").entries()) {
+  const parts = path.split("/");
+  for (const [i, part] of parts.entries()) {
     const dir = await api(root + "/git/trees/" + tree);
     const entry = dir.tree.find((e: any) => e.path === part);
-    if (dir.truncated || !entry) throw Error("Missing file");
-    if (i === path.split("/").length - 1) {
+    if (dir.truncated || !entry) {
+      const names = dir.tree
+        .slice(0, 25)
+        .map((e: any) => e.path)
+        .join(", ");
+      throw Error(
+        dir.truncated
+          ? "Missing file"
+          : "Missing file. Available in " +
+              (parts.slice(0, i).join("/") || ".") +
+              ": " +
+              names +
+              (dir.tree.length > 25 ? ", …" : ""),
+      );
+    }
+    if (i === parts.length - 1) {
       if (!["100644", "100755"].includes(entry.mode) || !(entry.size <= 131072))
         throw Error("Unsupported file");
       const blob = await api(root + "/git/blobs/" + entry.sha);
