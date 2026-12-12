@@ -693,7 +693,7 @@ label small {
   padding: 44px 22px;
   border: 1px dashed #363640;
   border-radius: 8px;
-  background: rgb(255 255 255 / 70%);
+  background: var(--surface);
 }
 .empty-icon {
   display: grid;
