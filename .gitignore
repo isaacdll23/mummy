@@ -1,0 +1,11 @@
+node_modules/
+build/
+.react-router/
+data/
+.env*
+!.env.example
+*.db*
+*.pem
+test-results/
+playwright-report/
+coverage/

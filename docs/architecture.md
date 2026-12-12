@@ -2,7 +2,7 @@
 
 ## Runtime
 
-One Node.js process runs React Router v8 Framework Mode and an embedded async worker. A custom server entry owns startup and shutdown. The web application and worker call shared TypeScript services. Use React Router resource routes for webhooks and health checks. Use Drizzle with better-sqlite3 for durable state. Verify compatible package versions in the first build.
+One Node.js process runs React Router v8 Framework Mode and an embedded async worker. A custom server entry owns startup and shutdown. The web application and worker call shared TypeScript services. Use React Router resource routes for webhooks and health checks. Use the built-in Node SQLite driver with versioned SQL for durable state. Verify compatible package versions in the first build.
 
 ```mermaid
 flowchart LR
@@ -31,7 +31,7 @@ The diagram shows logical components. SQLite lives on the local /data volume. Re
 
 ## Inference boundary
 
-Use the AI SDK behind a small adapter that accepts trusted instructions, untrusted evidence, read tools, cancellation and budget. Return structured results and optional usage. Probe tool calling and schema compliance with synthetic fixtures before enabling a model. A successful probe costs provider usage and does not prove review quality.
+Use a Chat Completions adapter that accepts trusted instructions, untrusted evidence, read tools, cancellation and budget. Return structured results and optional usage. Probe tool calling and schema compliance with synthetic fixtures before enabling a model. A successful probe costs provider usage and does not prove review quality.
 
 OpenAI and OpenRouter use their provider adapters. For [OpenCode Go](https://opencode.ai/console/go#api), confirm current model paths and subscription eligibility, identify Mummy with its own User-Agent and send a stable x-opencode-session per review conversation. Custom OpenAI-compatible endpoints can point to a local service reachable from the container. Require operator-approved destinations, disallow redirects and never use a URL supplied by a PR. Flag plain HTTP before enabling a local endpoint.
 

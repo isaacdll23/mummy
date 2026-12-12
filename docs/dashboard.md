@@ -1,28 +1,12 @@
 # Dashboard design
 
-The home screen answers three questions. Which PRs need me? What did Mummy do? Is my provider working? Keep configuration one click away and use GitHub for the code discussion.
+The review inbox is the home page. The operator can move between PRs while keeping the selected review, its decision, and the evidence in view.
 
 ## Application shell
 
-Desktop uses a 224 px navigation rail, a flexible content column, and a maximum content width of 1200 px. Show the instance name and signed-in operator in the rail. On narrow screens use a menu button and stacked rows. Preserve filters in the URL.
+Use a charcoal background, lavender selection accents and a horizontal navigation bar. The Mummy mark links home. The status indicator and account badge link to Settings. History opens the full reviews list. On narrow screens the navigation scrolls horizontally and the selected review appears below the list.
 
-Example data below illustrates the layout.
-
-```text
- MUMMY             │ Overview                              [Connect repository]
-                   │
- Overview          │ Needs attention                                      2
- Reviews           │ api #42     Provider limit reached       12m ago  [Inspect]
- Repositories      │ web #18     Missing patch for one file    1h ago  [Inspect]
- Profiles          │
- Providers         │ Recent reviews                  [All repositories ▾] [All ▾]
- Settings          │ Pull request       Commit    Review        GitHub     When
-                   │ api #43            f09ac21   Passed        Approved    2m
-                   │ web #19            214ead3   Findings      Commented   8m
-                   │ cli #12            e78b31a   Running       Pending    10m
-                   │
- Operator          │                                      [View all reviews →]
-```
+The left pane filters runs by repository, status and search text. The right pane shows the selected run with its policy, commit, file count and findings. Expand a finding for evidence and a suggested fix. Full review opens the existing detail page for reruns and delivery resolution.
 
 ## First run
 
@@ -32,13 +16,13 @@ Example data below illustrates the layout.
 4. **Create profile.** Prefill an editable review style focused on correctness and regressions. Show the blocking threshold and comment limit beside it.
 5. **Enable a repository.** Select an installed repository and confirm the provider, model, profile and comment mode. Explain that existing PRs require a manual run or a new eligible event.
 
-Persist completed steps. An empty overview links to the first unfinished step. A configured instance with no reviews shows the last webhook time and a link to run a review by PR number.
+Persist completed steps. An empty inbox shows links to configure GitHub, providers and repositories. Manual runs are available on each repository page.
 
 ## Routes and actions
 
 | Route | Primary content | Actions |
 | --- | --- | --- |
-| / | Attention list, recent runs, provider health | Inspect, connect |
+| / | Review inbox and selected findings | Filter, inspect, open full review |
 | /reviews | Filter by repository, outcome, action and PR number | Open run, paginate |
 | /reviews/:id | Commit, execution timeline, policy explanation, findings and usage | Open GitHub, rerun current head, resolve uncertain delivery |
 | /repositories | Installed repositories, enabled state, profile, mode | Configure |

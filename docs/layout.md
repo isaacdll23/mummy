@@ -1,6 +1,6 @@
 # Repository layout
 
-The tree below is the target for the implementation pass. Only the README and design documents exist today. Use a single TypeScript package and npm lockfile. Keep route modules thin and group server-only dependencies under .server.
+The tree below is the target for the implementation pass. See [implementation checkpoints](checkpoints.md) for the current module layout and deviations. Use a single TypeScript package and npm lockfile. Keep route modules thin and group server-only dependencies under .server.
 
 ```text
 mummy/

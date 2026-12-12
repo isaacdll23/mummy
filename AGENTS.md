@@ -1,6 +1,6 @@
 # Working on Mummy
 
-Mummy is a self-hosted GitHub PR reviewer. Start with [README.md](README.md). The repository currently contains design documents only. Update this guide and the README with verified commands when the application is scaffolded.
+Mummy is a self-hosted GitHub PR reviewer. Start with [README.md](README.md). Check [implementation status](docs/checkpoints.md) for differences between the target design and the current implementation.
 
 ## Planning changes
 
@@ -18,6 +18,6 @@ Mummy is a self-hosted GitHub PR reviewer. Start with [README.md](README.md). Th
 
 ## Verification
 
-For documentation changes, check relative links, parse JSON examples and run git diff --check (add --cached for staged changes). There are no application scripts yet.
+For documentation changes, check relative links, parse JSON examples and run git diff --check (add --cached for staged changes). Use Node 24.10+ and npm ci. Run npm run lint, npm run typecheck, npm test, npm run build and npm run e2e in that order. The last step requires Chromium. Keep the Vitest backend coverage scope current and maintain the 70% minimum for each aggregate metric.
 
-Once implemented, use the scripts defined in package.json. Exercise policy edge cases with unit tests, durable jobs with temporary SQLite databases and mocked APIs, and operator flows with Playwright. Use synthetic data by default. Live bot writes require an explicitly authorized disposable repository. Report simulated and live results separately.
+Use the scripts defined in package.json. Exercise policy edge cases with unit tests, durable jobs with temporary SQLite databases and mocked APIs, and operator flows with Playwright. Use synthetic data by default. Live bot writes require an explicitly authorized disposable repository. Report simulated and live results separately.

@@ -1,0 +1,25 @@
+services:
+  mummy:
+    build:
+      context: .
+    image: mummy:local
+    restart: unless-stopped
+    init: true
+    ports:
+      - "${MUMMY_PORT:-3000}:3000"
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOST: 0.0.0.0
+      MUMMY_DATA: /data
+      MUMMY_URL: ${MUMMY_URL:?Set MUMMY_URL to the public base URL}
+      MUMMY_SECRET: ${MUMMY_SECRET:?Set MUMMY_SECRET to 64 random hex characters}
+      MUMMY_BOOTSTRAP_TOKEN: ${MUMMY_BOOTSTRAP_TOKEN:-}
+      GITHUB_APP_ID: ${GITHUB_APP_ID:-}
+      GITHUB_PRIVATE_KEY: ${GITHUB_PRIVATE_KEY:-}
+      GITHUB_WEBHOOK_SECRET: ${GITHUB_WEBHOOK_SECRET:-}
+    volumes:
+      - mummy-data:/data
+
+volumes:
+  mummy-data:
